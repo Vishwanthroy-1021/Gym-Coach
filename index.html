@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym Coach</title>
+<meta name="claude:search" content="A personal gym coach app. It shows today's workout from a four-day split (chest and triceps, back and biceps, legs, shoulders, with abs every day) and watches your form live through the phone camera, counting reps out loud and calling out fixes. Bold blue header with orange accents, like a training poster.">
+<meta name="theme-color" content="#1a2cff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0e1a);--ink:light-dark(#0b0e1a,#eef0ff);--soft:light-dark(#5b6075,#9aa0bd);--line:light-dark(#e3e5ef,#23283f);--blue:#1a2cff;--hot:#ff4d2e;--card:light-dark(#f3f4fa,#141a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:Archivo,Inter,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:48px;border-radius:14px;border:0;padding:0 18px;cursor:pointer;color:inherit;background:var(--card)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.go{background:var(--hot);color:#fff}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#today header{background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top) + 28px) 20px 26px}
+#today header p{margin:0 0 6px;opacity:.85}
+#today h1{font-size:clamp(36px,10vw,52px)}
+.bar{height:8px;background:#ffffff33;border-radius:8px;margin-top:18px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hot);width:0}
+main{max-width:640px;margin:0 auto;padding:12px 16px calc(env(safe-area-inset-bottom) + 32px)}
+.ex{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ex div{flex:1}.ex b{display:block}.ex small{color:var(--soft)}
+.dots{display:flex;gap:5px;margin-top:6px}.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--hot)}.dots i.on{background:var(--hot)}
+.abs{font:600 13px Inter;color:var(--hot);margin:22px 0 0}
+.wide{width:100%;margin-top:14px}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;margin-top:18px}.seg button{flex:1;background:none}.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px #0002}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details ul{margin:0;padding-left:20px;color:var(--soft)}details li b{color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:8px}.pick button{min-height:44px;font-size:15px}
+.note{color:var(--soft);font-size:14px}
+</style>
+<section id="today">
+  <header>
+    <p id="dayNo">Day 1 of 4</p>
+    <h1 id="dayName">Chest + triceps</h1>
+    <div class="bar"><i id="prog"></i></div>
+    <p id="progTxt" style="margin-top:8px"></p>
+  </header>
+  <main>
+    <div id="list"></div>
+    <button class="go wide" id="finish">Finish today's workout</button>
+    <button class="wide" id="anyBtn">Coach any other exercise</button>
+    <div class="seg" role="group" aria-label="Coach sound">
+      <button id="sVoice" aria-pressed="true">Voice</button><button id="sBeep" aria-pressed="false">Beeps</button>
+    </div>
+    <p class="note">Voice works best with earbuds. Beeps for days you forget them.</p>
+    <details><summary>Full plan</summary><div id="plan"></div></details>
+    <details><summary>Coach a specific exercise</summary><div class="pick" id="pick"></div></details>
+    <p class="note">Start light. Abs show mostly when body fat drops, so eat well and stay consistent. Stop if anything hurts.</p>
+  </main>
+</section>
+
+<style>
+#coach{position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column}
+.stage{position:relative;flex:1}.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage.mirror{transform:scaleX(-1)}
+.top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:flex-start;gap:12px;background:linear-gradient(#000c,#0000)}
+.top div{flex:1}.top small{opacity:.8}
+.top button{background:#ffffff26;min-width:48px;padding:0}
+#count{font-size:96px;text-align:center;position:absolute;top:84px;left:0;right:0;text-shadow:0 2px 12px #000}
+#cue{position:absolute;left:14px;right:14px;bottom:110px;background:var(--hot);border-radius:14px;padding:14px 16px;font:600 20px Inter;text-align:center}
+#msg{position:absolute;inset:auto 20px 50% 20px;transform:translateY(50%);text-align:center;font-size:18px;background:#000b;border-radius:16px;padding:18px}
+.ctl{position:absolute;left:0;right:0;bottom:0;padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:10px;background:linear-gradient(#0000,#000c)}
+.ctl button{flex:1;background:#ffffff26}.ctl .go{flex:2;background:var(--hot)}
+</style>
+<section id="coach" hidden>
+  <div class="stage" id="stage"><video id="video" playsinline muted></video><canvas id="canvas"></canvas></div>
+  <div class="top"><div><h2 id="cName">Squat</h2><small id="cSub"></small></div><button id="close" aria-label="Close">✕</button></div>
+  <div class="big" id="count" hidden>0</div>
+  <div id="cue" hidden></div>
+  <div id="msg"></div>
+  <div class="ctl"><button id="flip">Flip camera</button><button class="go" id="startStop">Start</button></div>
+</section>
+
+<style>
+#summary main{padding-top:calc(env(safe-area-inset-top) + 32px)}
+#summary h2{font-size:40px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0}
+.stats div{background:var(--card);border-radius:16px;padding:16px}.stats .big{font-size:48px;display:block}
+.fix{border-left:4px solid var(--hot);padding:4px 0 4px 14px;font-size:18px}
+</style>
+<section id="summary" hidden>
+  <main>
+    <h2 id="sName">Nice set</h2>
+    <div class="stats"><div><span class="big" id="sCount">0</span><span id="sUnit">reps</span></div><div><span class="big" id="sScore">–</span>form score</div></div>
+    <p class="note">Top fix for next set</p>
+    <p class="fix" id="sFix"></p>
+    <button class="go wide" id="save">Save set</button>
+    <button class="wide" id="again">Do it again</button>
+    <button class="wide" id="discard">Back without saving</button>
+  </main>
+</section>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
