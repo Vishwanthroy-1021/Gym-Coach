@@ -22,6 +22,7 @@ export function createCoach(id) {
   const ex = EXERCISES[id];
   if (!ex) throw new Error('Unknown exercise ' + id);
   const lastCue = {}, persist = {}, reps = [];
+  const seenNow = { missing: [], value: null, inPos: true };
   let ready = false, seen = 0, unseen = 0, lastT = null;
 
   const say = (text, t, out) => {
@@ -52,8 +53,16 @@ export function createCoach(id) {
   const past = (v, th) => hi ? v < th : v > th;
   const back = (v, th) => hi ? v > th : v < th;
   let phase = 'rest', ext = 0, sm = null, restT = null, cMin = Infinity, cMax = -Infinity, pend = new Set(), cur = null;
+  let offPos = 0;
   function threshold(ctx, t, out) {
+    seenNow.inPos = !ex.position || ex.position.test(ctx);
+    if (!seenNow.inPos) {
+      if (++offPos >= PERSIST) { say(ex.position.cue, t, out); phase = 'rest'; sm = null; restT = null; cMin = Infinity; cMax = -Infinity; }
+      return;
+    }
+    offPos = 0;
     const raw = ex.metric(ctx);
+    seenNow.value = raw;
     const m = sm = sm == null ? raw : 0.5 * sm + 0.5 * raw;
     cMin = Math.min(cMin, m); cMax = Math.max(cMax, m);
     const f = checks(ctx, t, out, phase === 'rep');
@@ -151,6 +160,7 @@ export function createCoach(id) {
     const sum = J => ex.need.reduce((a, k) => a + J[k].v, 0);
     const J = sum(L) >= sum(R) ? L : R;
     const vis = ex.view === 'front' ? ex.need.every(k => L[k].v >= VIS && R[k].v >= VIS) : ex.need.every(k => J[k].v >= VIS);
+    seenNow.missing = ex.need.filter(k => J[k].v < VIS || (ex.view === 'front' && (L[k].v < VIS || R[k].v < VIS)));
     if (!vis) {
       seen = 0;
       if (++unseen > 15) say("I can't see your whole body. Step back a bit.", t, out);
@@ -179,5 +189,7 @@ export function createCoach(id) {
       topFix: top(counts), repScores: reps.map(r => r.score) };
   }
 
-  return { update, summary, exercise: ex };
+  // What the coach can see right now, for the on-screen readout.
+  const status = () => ({ ...seenNow, ready });
+  return { update, summary, status, exercise: ex };
 }

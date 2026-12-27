@@ -22,6 +22,8 @@ const elbow = J => angle(J.sh, J.el, J.wr);
 const knee = J => angle(J.hip, J.kn, J.an);
 const bodyLine = { when: 'always', bad: ({ J }) => angle(J.sh, J.hip, J.an) < 160 && below(J.sh, J.hip, J.an), cue: 'Lift your hips, tighten your core' };
 const pike = { when: 'always', bad: ({ J }) => angle(J.sh, J.hip, J.an) < 160 && !below(J.sh, J.hip, J.an), cue: 'Lower your hips, keep a straight line' };
+// Only count while lying / face-down: torso roughly horizontal.
+const lying = cue => ({ test: ({ J }) => fromHorizontal(J.sh, J.hip) < 40, cue });
 const curlDef = name => ({
   name, view: 'side', need: ['sh', 'el', 'wr', 'hip'], metric: ({ J }) => elbow(J),
   start: 'high', enter: 110, exit: 140, goal: { value: 60, cue: 'Curl all the way up' },
@@ -48,9 +50,11 @@ export const EXERCISES = {
     tip: 'Lie on your back, knees bent, side-on to the camera.' },
   pushup: { name: 'Push-up', view: 'side', need: ['sh', 'el', 'wr', 'hip', 'an'], metric: ({ J }) => elbow(J),
     start: 'high', enter: 120, exit: 150, goal: { value: 95, cue: 'Go lower, chest to the floor' },
+    position: lying('Get into push-up position'),
     checks: [bodyLine, pike], tip: 'Phone on the floor, side-on, whole body in view.' },
   chestpress: { name: 'Dumbbell chest press', view: 'side', need: ['sh', 'el', 'wr'], metric: ({ J }) => elbow(J),
     start: 'high', enter: 120, exit: 150, goal: { value: 95, cue: 'Lower the weights more' }, checks: [],
+    position: lying('Lie back on the bench'),
     tip: 'Lie on a bench, side-on to the camera.' },
   fly: { name: 'Dumbbell fly', view: 'side', need: ['sh', 'el', 'wr'],
     metric: ({ J }) => 100 * (J.sh.y - J.wr.y) / (dist(J.sh, J.el) + dist(J.el, J.wr) || 1),
@@ -92,6 +96,7 @@ export const EXERCISES = {
     tip: 'Lie on your back, knees bent, side-on to the camera.' },
   legraise: { name: 'Leg raise', view: 'side', need: ['sh', 'hip', 'an'], metric: ({ J }) => angle(J.sh, J.hip, J.an),
     start: 'high', enter: 140, exit: 160, goal: { value: 105, cue: 'Raise your legs higher' }, checks: [],
+    position: lying('Lie on your back'),
     tip: 'Lie on your back, side-on, whole body in view.' },
   any: { name: 'Any exercise', view: 'any', kind: 'any', need: ['sh', 'el', 'hip'], checks: [],
     tip: 'Put your whole body in view. I count reps and watch your control.' },

@@ -79,7 +79,7 @@ function openCoach(id, t) {
   const ex = EXERCISES[id];
   $('cName').textContent = ex.name;
   $('cSub').textContent = (t ? 'Target ' + t.text.replace(/^\d+ × /, '') + (ex.kind === 'hold' ? '' : ' reps') + ' · ' : '') + ex.tip;
-  $('count').hidden = true; $('cue').hidden = true;
+  $('count').hidden = true; $('cue').hidden = true; $('status').textContent = '';
   $('startStop').textContent = 'Start';
   show('coach');
   msg(ex.view === 'front' ? 'Prop your phone 2–3 m away, facing you.' : 'Prop your phone 2–3 m away, side-on to you.');
@@ -152,8 +152,18 @@ function handle(lms, w, h, now) {
       clearTimeout(cueTimer); cueTimer = setTimeout(() => { $('cue').hidden = true; }, 3000);
     }
   }
+  showStatus(coach.status());
   const s = coach.summary();
   if (now - lastSeen > 3000 && (s.reps || s.seconds)) stop(); // stepped out of frame = done
+}
+
+const PART = { ear: 'head', sh: 'shoulders', el: 'elbows', wr: 'wrists', hip: 'hips', kn: 'knees', an: 'ankles' };
+function showStatus(st) {
+  const bits = [];
+  bits.push(st.missing.length ? "Can't see your " + st.missing.map(k => PART[k]).join(', ') : 'Body in view ✓');
+  if (st.value != null) bits.push(Math.round(st.value) + '°');
+  if (!st.inPos) bits.push('not in position');
+  $('status').textContent = bits.join(' · ');
 }
 
 function draw(P, w) {

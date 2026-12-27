@@ -43,6 +43,26 @@ const reps = (fn, lo, hi, n, frames = 20) => {
 const cues = ev => ev.filter(e => e.type === 'cue').map(e => e.text);
 const rest = (fn, n = 15) => Array.from({ length: n }, fn);
 
+function pushup(elbow) {
+  const sh = { x: 200, y: 450 }, el = add(sh, { x: 0.3, y: 0.95 }, 90);
+  const u = { x: (sh.x - el.x) / 90, y: (sh.y - el.y) / 90 };
+  return body({ ankle: { x: 600, y: 480 }, knee: { x: 500, y: 472 }, hip: { x: 400, y: 465 }, sh, el,
+    wr: add(el, rot(u, -elbow * D), 90), ear: { x: 160, y: 440 } });
+}
+
+test('push-up: counted when the body is horizontal', () => {
+  const c = createCoach('pushup');
+  const { ev } = run(c, [...rest(() => pushup(170)), ...reps(pushup, 85, 170, 3)]);
+  assert.equal(ev.filter(e => e.type === 'rep').length, 3);
+});
+
+test('push-up: standing and bending the arms is not a push-up', () => {
+  const c = createCoach('pushup');
+  const { ev } = run(c, [...rest(() => standing()), ...reps(a => standing({ elbow: a }), 75, 170, 3)]);
+  assert.equal(ev.filter(e => e.type === 'rep').length, 0);
+  assert.ok(cues(ev).some(t => /push-up position/i.test(t)), JSON.stringify(cues(ev)));
+});
+
 test('squat: full-depth reps counted with no cue', () => {
   const c = createCoach('squat');
   const fr = [...rest(() => standing()), ...reps(a => standing({ kneeAngle: a }), 90, 175, 3)];
